@@ -4,6 +4,30 @@ SampleForge is a state-of-the-art, hardware-style audio sampler and step sequenc
 
 ---
 
+## 📸 Screenshots
+
+### CHOP — Slice & Manipulate
+Drag in a loop and slice it on the waveform canvas. Each chop gets independent pitch, speed, and volume, with Auto-Chop transient detection.
+
+![SampleForge CHOP tab — a 56.47s / 48.0kHz sample sliced into 16 chops on the waveform canvas](docs/chop-view.jpg)
+
+### SEQUENCE — Timeline Arranger
+Arrange slices across a timeline grid with per-track lanes, pattern length (1 or 2 bars), and swing.
+
+![SampleForge SEQUENCE tab — slices arranged across the timeline with M/S lanes and a slices bank sidebar](docs/sequence-view.jpg)
+
+### MIX — Channel Console
+Per-slice channel strips with vertical faders and mute/solo states.
+
+![SampleForge MIX tab — vertical channel faders with mute and solo controls per slice](docs/mix-view.jpg)
+
+### EXPORT — Render Out
+Render the arranged loop to a stereo WAV (reverb/delay tails included), or export every chop as a dry sample pack.
+
+![SampleForge EXPORT tab — WAV Mixdown and Sample Pack render options](docs/export-view.jpg)
+
+---
+
 ## 🚀 Features
 
 - **Dynamic Slicing (Chop)**: Drag & drop audio loops, add cuts manually on the visual waveform canvas, or use the **Auto-Chop** transient detection.
