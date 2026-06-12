@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SampleForge — Web Audio Chopper & Sequencer</title>
+  <meta name="description" content="A powerful hardware-style audio sampler and step sequencer in your browser. Chop audio loops, assign slices, apply time-stretching, and mix with reverb/delay.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎹</text></svg>">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+<div class="tabbar">
+  <h1 class="logo">SampleForge</h1>
+  <div class="tab active" data-t="chop" onclick="sw('chop')">CHOP</div>
+  <div class="tab" data-t="sequence" onclick="sw('sequence')">SEQUENCE</div>
+  <div class="tab" data-t="mix" onclick="sw('mix')">MIX</div>
+  <div class="tab" data-t="export" onclick="sw('export')">EXPORT</div>
+  <div class="transport">
+    <span id="posdisp">1.1</span>
+    <button class="btn" id="stopbtn" onclick="stop()">STOP</button>
+    <button class="btn" id="playbtn" onclick="togglePlay()">PLAY</button>
+    <label style="color:var(--text-muted);font-size:10px;font-weight:700;">BPM
+      <input id="bpm" type="number" value="90" min="40" max="220">
+    </label>
+  </div>
+</div>
+
+<!-- CHOP PANE -->
+<div id="chop" class="pane active">
+  <label class="dropzone" id="dz"
+    ondragover="event.preventDefault();this.classList.add('over')"
+    ondragleave="this.classList.remove('over')"
+    ondrop="onDrop(event)">
+    <input id="fi" type="file" accept="audio/*" style="display:none" onchange="loadFile(this.files[0])">
+    <span id="dztxt">Drop WAV / MP3 here — or click to browse files</span>
+  </label>
+  
+  <div id="chopplay">
+    <button class="btn" id="chopplaybtn" onclick="toggleChopPlay()">▶ PLAY</button>
+    <input id="chopseek" type="range" min="0" max="1000" value="0" step="1" oninput="seekChop(+this.value / 1000)">
+    <span id="choptimedisp">0.00 / 0.00s</span>
+  </div>
+  
+  <div class="wave-wrap">
+    <canvas id="wave" height="160"
+      onclick="addCut(event)"
+      onpointerdown="wavePointerDown(event)"
+      onpointermove="wavePointerMove(event)"
+      onpointerup="wavePointerUp(event)"
+      onpointercancel="wavePointerUp(event)"
+      oncontextmenu="rmCut(event)"></canvas>
+  </div>
+  
+  <div class="sbar" id="sbar">
+    <span style="color:var(--text-muted);font-size:10px">Load an audio file to start slicing</span>
+  </div>
+  
+  <div class="controls" id="ctl" style="display:none">
+    <span id="ctllabel">S1</span>
+    <div class="cg">
+      <span class="cl">PITCH</span>
+      <input type="range" style="width:90px" min="-1200" max="1200" value="0" step="50"
+        id="sl-pitch" oninput="setPitch(+this.value)">
+      <span class="cv" id="vp">0st</span>
+    </div>
+    <div class="cg">
+      <span class="cl">SPEED</span>
+      <input type="range" style="width:90px" min="25" max="300" value="100" step="5"
+        id="sl-speed" oninput="setSpeed(+this.value)">
+      <span class="cv" id="vs">1.00x</span>
+    </div>
+    <div class="cg">
+      <span class="cl">VOLUME</span>
+      <input type="range" style="width:80px" min="0" max="200" value="100" step="5"
+        id="sl-vol" oninput="setVol(+this.value)">
+      <span class="cv" id="vv">100%</span>
+    </div>
+    <button class="btn" id="pitchmodebtn" onclick="togglePitchMode()">FIX SPEED OFF</button>
+    <button class="btn" id="prevbtn" onclick="preview(sel())">PREVIEW</button>
+    <button class="btn" style="margin-left:auto;background:rgba(157,78,221,0.15);border-color:rgba(157,78,221,0.3);" onclick="toSeq()">ADD TO SEQ</button>
+    <button class="btn" id="clearbtn" onclick="clearSlices()">CLEAR</button>
+    <button class="btn" id="autobtn" onclick="autoChop()">AUTO-CHOP</button>
+  </div>
+</div>
+
+<!-- SEQUENCE PANE -->
+<div id="sequence" class="pane">
+  <div class="seq-side">
+    <div style="color:var(--secondary);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Slices Bank</div>
+    <div id="sbank"></div>
+    <div style="margin-top:auto;border-top:1px solid var(--border-color);padding-top:12px">
+      <div style="color:var(--text-muted);font-size:9px;font-weight:700;margin-bottom:6px;letter-spacing:1px;">PATTERN LENGTH</div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <button class="btn on" id="s16btn" onclick="setSteps(16)" style="flex:1">1 BAR</button>
+        <button class="btn" id="s32btn" onclick="setSteps(32)" style="flex:1">2 BARS</button>
+      </div>
+      <div style="color:var(--text-muted);font-size:9px;font-weight:700;margin-bottom:4px;letter-spacing:1px;">SWING</div>
+      <input type="range" style="width:100%" min="0" max="50" value="0" id="swingr">
+      <span style="color:var(--secondary);font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;" id="swingv">0%</span>
+    </div>
+  </div>
+  
+  <div class="seq-main">
+    <div class="snums" id="snums"></div>
+    <div id="rows"></div>
+  </div>
+</div>
+
+<!-- MIXER PANE -->
+<div id="mix" class="pane">
+  <div id="chs"></div>
+</div>
+
+<!-- EXPORT PANE -->
+<div id="export" class="pane">
+  <h2 style="color:var(--accent-yellow);font-size:18px;font-weight:700;margin-bottom:8px;letter-spacing:1px;text-transform:uppercase;">Render / Export Mix</h2>
+  <div class="exopt" id="exmixbtn" onclick="exportMix()">
+    <h3>WAV Mixdown</h3>
+    <p>Render arranged 4-bar loop into a high-quality stereo WAV including Reverb and Delay effects</p>
+  </div>
+  <div class="exopt" id="expackbtn" onclick="exportPack()">
+    <h3>Sample Pack</h3>
+    <p>Export each chopped slice as an individual, dry WAV file for external sampler imports</p>
+  </div>
+  <div id="exstatus"></div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
